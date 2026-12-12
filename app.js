@@ -68,7 +68,6 @@
   let scenario = SCENARIOS.includes(scParam) ? scParam : "attest";
   let logs = [], logsTo = null, logsPartial = false;
   let pendingHash = null, pendingFile = null, pendingAt = null;
-  let verifyTarget = null, verified = {};  // "회차:주소" → true/false
   let refreshSeq = 0, busy = false;
   const steps = { s1: false, s2: false };
   const actions = {};         // 화면별 주 버튼 동작
@@ -573,15 +572,13 @@
     $("attestList").innerHTML = !open ? emptyRow("열린 회차가 없어요") : members.map((a, i) => {
       if (i === myIdx) return "";
       const x = mrs[i], p = x.proofHash !== ethers.ZeroHash;
-      const key = `${r}:${a}`, v = verified[key];
       const dup = p && hashes.filter(h => h === x.proofHash).length > 1;
-      const tag = v === true ? ' <span class="chip sm ok">캡처 일치</span>' : v === false ? ' <span class="chip sm warn">캡처 불일치</span>' : dup ? ' <span class="chip sm warn">중복 해시</span>' : "";
+      const tag = dup ? ' <span class="chip sm warn">중복 해시</span>' : "";
       const acts = !p ? `<span class="r">증빙 미제출</span>`
-        : `<span class="acts"><button class="sbtn line" data-verify="${a}" type="button" aria-label="${nm(i)} 캡처 대조">대조</button>${attestedByMe[i] ? `<span class="done">확인함</span>` : `<button class="sbtn" data-attest="${a}" type="button" aria-label="${nm(i)} 증빙 확인" ${canAttest ? "" : "disabled"}>확인</button>`}</span>`;
+        : `<span class="acts">${attestedByMe[i] ? `<span class="done">확인함</span>` : `<button class="sbtn" data-attest="${a}" type="button" aria-label="${nm(i)} 증빙 확인" ${canAttest ? "" : "disabled"}>확인</button>`}</span>`;
       return `<li class="li">${av(i, !p)}<span class="who">${nm(i)}${tag}<small>${p ? `<span class="mono">${short(x.proofHash)}</span>${x.late ? " · 지각" : ""} · 확인 ${x.attestCount}/${threshold}` : "-"}</small></span>${acts}</li>`;
     }).join("");
     document.querySelectorAll("[data-attest]").forEach(b => { b.onclick = () => tx("확인 서명", () => escrow.attest(b.dataset.attest)); });
-    document.querySelectorAll("[data-verify]").forEach(b => { b.onclick = () => { verifyTarget = b.dataset.verify; $("verifyFile").click(); }; });
     const due = $("attDue");
     if (!open) { due.textContent = "-"; due.className = "due mute"; }
     else if (phase <= 3) { due.textContent = `확인 마감 ${remain(rd.attestDeadline, now)}`; due.className = "due"; }
@@ -743,15 +740,6 @@
     pendingFile = f.name; pendingAt = Math.floor(Date.now() / 1000);
     renderProof(); renderActions();
   });
-  $("verifyFile").addEventListener("change", async (ev) => {
-    const f = ev.target.files[0]; ev.target.value = "";
-    if (!f || !verifyTarget) return;
-    const i = S.members.findIndex(a => same(a, verifyTarget));
-    const ok = (await sha256File(f)) === S.mrs[i].proofHash;
-    verified[`${S.r}:${verifyTarget}`] = ok;
-    msg(ok ? `${nm(i)}가 제출한 해시와 같은 파일이에요.` : `${nm(i)}가 제출한 해시와 달라요. 같은 원본인지 확인해 주세요.`, ok ? "ok" : "err");
-    renderAttest();
-  });
   document.querySelectorAll("[data-ff]").forEach(b => { b.onclick = async () => {
     try {
       await provider.send("evm_increaseTime", [Number(b.dataset.ff)]);
@@ -761,7 +749,7 @@
     } catch (e) { msg("시간 조작 실패: " + explain(e), "err"); }
   }; });
   document.querySelectorAll("[data-sc]").forEach(b => { b.onclick = () => {
-    scenario = b.dataset.sc; pendingHash = pendingFile = pendingAt = null; steps.s1 = steps.s2 = false; verified = {};
+    scenario = b.dataset.sc; pendingHash = pendingFile = pendingAt = null; steps.s1 = steps.s2 = false;
     enterSample();
   }; });
 

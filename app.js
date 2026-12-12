@@ -579,10 +579,6 @@
       return `<li class="li">${av(i, !p)}<span class="who">${nm(i)}${tag}<small>${p ? `<span class="mono">${short(x.proofHash)}</span>${x.late ? " · 지각" : ""} · 확인 ${x.attestCount}/${threshold}` : "-"}</small></span>${acts}</li>`;
     }).join("");
     document.querySelectorAll("[data-attest]").forEach(b => { b.onclick = () => tx("확인 서명", () => escrow.attest(b.dataset.attest)); });
-    const due = $("attDue");
-    if (!open) { due.textContent = "-"; due.className = "due mute"; }
-    else if (phase <= 3) { due.textContent = `확인 마감 ${remain(rd.attestDeadline, now)}`; due.className = "due"; }
-    else { due.textContent = "확인 마감이 지났어요 · 정산할 수 있어요"; due.className = "due mute"; }
   }
 
   function renderSettle() {
